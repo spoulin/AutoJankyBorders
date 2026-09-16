@@ -97,6 +97,46 @@ cached for that window. Gradient mode caches four RGB colors per window.
 Static modes such as `active_color` and
 `inactive_color` do not need screen capture.
 
+#### Keeping Screen Recording permission after upgrades
+
+Homebrew `--HEAD` installations normally produce an ad hoc-signed executable.
+Its code identity changes whenever the source is rebuilt, so macOS may treat an
+upgrade as a different executable and ask for Screen Recording permission
+again. AutoJankyBorders includes an optional local-signing workflow to give
+successive builds a stable identity on one Mac.
+
+Create the local identity once, sign the currently installed executable, and
+then grant Screen Recording permission to that signed executable:
+
+```bash
+cd /path/to/AutoJankyBorders
+./scripts/create-local-signing-identity.sh
+./scripts/sign-installed-binary.sh
+```
+
+The certificate and private key are created directly in the login keychain;
+they are never written to the repository. The first signing operation may ask
+for permission to access the new private key. After signing, remove any old
+`borders` entry from **System Settings > Privacy & Security > Screen & System
+Audio Recording**, add the path printed by the following command, enable it,
+and restart the service:
+
+```bash
+realpath "$(brew --prefix)/opt/autojankyborders/bin/borders"
+```
+
+For later upgrades, use:
+
+```bash
+./scripts/update-local-install.sh
+```
+
+This stops the service, upgrades the HEAD formula, signs the new executable
+with the same identity, and starts the service again. Each Mac needs its own
+one-time local identity and initial Screen Recording approval. This local
+workflow is intended for personal builds; broadly distributed binaries should
+instead be signed with an Apple-issued Developer ID identity.
+
 If permission is denied or later revoked, borders continue to work using
 `default_color`. Permission can be reviewed or removed at any time in **System
 Settings → Privacy & Security → Screen & System Audio Recording**. Restart the
