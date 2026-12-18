@@ -406,6 +406,9 @@ void border_update_internal(struct border* border, struct settings* settings) {
 
   bool shown = false;
   SLSWindowIsOrderedIn(cid, border->target_wid, &shown);
+  // A title change of a hidden app's window (a radio stream in VLC) must not
+  // bring its border back.
+  if (shown && !window_on_screen(border->target_wid)) shown = false;
   if (!shown && !border->is_proxy) {
     border_hide(border);
     return;

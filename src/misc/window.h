@@ -10,6 +10,22 @@
 #define WINDOW_TAG_IGNORES_CYCLE (1ULL << 18)
 #define WINDOW_TAG_MODAL         (1ULL << 31)
 
+// False for the windows of a hidden app (Cmd-H, or an app that hides itself at
+// launch, like VLC): SLSWindowIsOrderedIn still reports them as shown.
+static inline bool window_on_screen(uint32_t wid) {
+  CFArrayRef list = CGWindowListCopyWindowInfo(kCGWindowListOptionIncludingWindow,
+                                               wid);
+  if (!list) return true;
+  bool on_screen = true;
+  if (CFArrayGetCount(list) > 0) {
+    CFDictionaryRef info = CFArrayGetValueAtIndex(list, 0);
+    CFBooleanRef value = CFDictionaryGetValue(info, kCGWindowIsOnscreen);
+    on_screen = value && CFBooleanGetValue(value);
+  }
+  CFRelease(list);
+  return on_screen;
+}
+
 static inline bool window_suitable(CFTypeRef iterator) {
   uint64_t tags = SLSWindowIteratorGetTags(iterator);
   uint64_t attributes = SLSWindowIteratorGetAttributes(iterator);

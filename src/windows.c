@@ -28,6 +28,21 @@ static bool app_allowed(struct settings* settings, char* app_name) {
   return true;
 }
 
+extern struct table g_windows;
+
+// An app can hide its window right after opening it (VLC at launch), before
+// this window's events are requested, so the hide is never reported. Looking
+// at the window again shortly after hides a border left on screen.
+static void windows_recheck_new_window(uint32_t wid) {
+  for (int i = 0; i < 2; ++i) {
+    DELAY_ASYNC_EXEC_ON_MAIN_THREAD(i == 0 ? 250000 : 1000000, {
+      uint32_t lookup_wid = wid;
+      struct border* border = table_find(&g_windows, &lookup_wid);
+      if (border) border_update(border, false);
+    });
+  }
+}
+
 bool windows_window_create(struct table* windows, uint32_t wid, uint64_t sid) {
   bool window_created = false;
   int cid = SLSMainConnectionID();
@@ -80,6 +95,7 @@ bool windows_window_create(struct table* windows, uint32_t wid, uint64_t sid) {
           border->sid = sid;
           border_update(border, false);
           windows_update_notifications(windows);
+          if (window_created) windows_recheck_new_window(wid);
         }
       }
     }
